@@ -8,8 +8,16 @@
 
 #include <experimental/scope>
 
+#include "wayround_i2p/ccutils/signal/signal.hpp"
+
 namespace wayround_i2p::ccutils::worker01
 {
+
+template <class RetT, class... Args>
+using Slot_shared = wayround_i2p::ccutils::signal::Slot_shared<RetT(Args...)>;
+
+template <class RetT, class... Args>
+using Signal_shared = wayround_i2p::ccutils::signal::Signal_shared<RetT(Args...)>;
 
 enum WorkerStatus : unsigned char
 {
@@ -19,16 +27,21 @@ enum WorkerStatus : unsigned char
     stopping
 };
 
-using Worker01ThreadFunction = std::function<void(std::function<bool()>)>;
+using Worker01ThreadFunction = std::function<void(std::function<bool()> stop_flag_checker_function)>;
 
 class Worker01I
 {
   public:
-    virtual int          start(std::shared_ptr<std::promise<void>> stop_promise)   = 0;
-    virtual void         stop()                                                    = 0;
-    virtual int          restart(std::shared_ptr<std::promise<void>> stop_promise) = 0;
-    virtual WorkerStatus status()                                                  = 0;
-    virtual bool         isStopped()                                               = 0;
+    virtual int          start()     = 0;
+    virtual void         stop()      = 0;
+    virtual int          restart()   = 0;
+    virtual WorkerStatus status()    = 0;
+    virtual bool         isStopped() = 0;
+
+    virtual void signal_started_connect(Slot_shared<void()> cb)        = 0;
+    virtual void signal_working_connect(Slot_shared<void()> cb)        = 0;
+    virtual void signal_stopped_connect(Slot_shared<void()> cb)        = 0;
+    virtual void signal_status_changed_connect(Slot_shared<void()> cb) = 0;
 };
 
 class Worker01 : public Worker01I
@@ -47,12 +60,15 @@ class Worker01 : public Worker01I
     void setFunction(Worker01ThreadFunction f);
 
     int          start();
-    int          start(std::shared_ptr<std::promise<void>> stop_promise);
     void         stop();
     int          restart();
-    int          restart(std::shared_ptr<std::promise<void>> stop_promise);
     WorkerStatus status();
     bool         isStopped();
+
+    void signal_started_connect(Slot_shared<void()> cb);
+    void signal_working_connect(Slot_shared<void()> cb);
+    void signal_stopped_connect(Slot_shared<void()> cb);
+    void signal_status_changed_connect(Slot_shared<void()> cb);
 
   private:
     std::thread            thr;
@@ -63,6 +79,11 @@ class Worker01 : public Worker01I
     bool                                stop_flag = false;
     std::mutex                          start_stop_mutex;
     std::shared_ptr<std::promise<void>> stop_promise;
+
+    Signal_shared<void()> signal_started;
+    Signal_shared<void()> signal_working;
+    Signal_shared<void()> signal_stopped;
+    Signal_shared<void()> signal_status_changed;
 };
 
 } // namespace wayround_i2p::ccutils::worker01

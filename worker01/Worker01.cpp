@@ -4,13 +4,17 @@
 namespace wayround_i2p::ccutils::worker01
 {
 
-Worker01::Worker01() :
-    _status(stopped)
+Worker01::Worker01()
+    : _status(stopped)
+    , signal_started(new Signal_shared<void()>())
+    , signal_working(new Signal_shared<void()>())
+    , signal_stopped(new Signal_shared<void()>())
+    , signal_status_changed(new Signal_shared<void()>())
 {
 }
 
-Worker01::Worker01(Worker01ThreadFunction f) :
-    Worker01()
+Worker01::Worker01(Worker01ThreadFunction f)
+    : Worker01()
 {
     setFunction(f);
 }
@@ -25,11 +29,6 @@ void Worker01::setFunction(Worker01ThreadFunction f)
 }
 
 int Worker01::start()
-{
-    return start(nullptr);
-}
-
-int Worker01::start(std::shared_ptr<std::promise<void>> stop_promise)
 {
     start_stop_mutex.lock();
     auto se01 = std::experimental::scope_exit(

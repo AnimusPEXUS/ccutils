@@ -237,6 +237,9 @@ ccucts_define_package(
 
   ITEMS
   Worker01
+
+  LIBS_PUB
+  ccutils_signal
 )
 
 ccucts_define_package(

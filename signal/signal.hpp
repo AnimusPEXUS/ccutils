@@ -52,8 +52,8 @@ class Slot<RetT(Args...)>
     }
 
   protected:
-    Slot(slotted_function_type fun = nullptr) :
-        fun(fun)
+    Slot(slotted_function_type fun = nullptr)
+        : fun(fun)
     {
     }
 
@@ -71,6 +71,7 @@ class Slot<RetT(Args...)>
     {
         if (!fun)
         {
+            // todo: better exception needed
             throw "fun not set";
         }
         return fun(args...);
@@ -90,8 +91,8 @@ template <class RetT, class... Args>
 class SlotC<RetT(Args...)> : public Slot_shared<RetT(Args...)>
 {
   public:
-    SlotC(std::function<RetT(Args...)> fun = nullptr) :
-        Slot_shared<RetT(Args...)>(Slot<RetT(Args...)>::create(fun))
+    SlotC(std::function<RetT(Args...)> fun = nullptr)
+        : Slot_shared<RetT(Args...)>(Slot<RetT(Args...)>::create(fun))
     {
     }
 
@@ -121,8 +122,8 @@ class Signal<RetT(Args...)>
                 std::conditional<std::same_as<RetT, void>, int, RetT> result
             )>>::type;
 
-    Signal(cb_on_result_function cb_on_result = nullptr) :
-        cb_on_result(cb_on_result)
+    Signal(cb_on_result_function cb_on_result = nullptr)
+        : cb_on_result(cb_on_result)
     {
     }
 
