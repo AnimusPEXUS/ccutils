@@ -240,6 +240,7 @@ ccucts_define_package(
 
   LIBS_PUB
   ccutils_signal
+  ccutils_errors
 )
 
 ccucts_define_package(

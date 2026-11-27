@@ -5,9 +5,17 @@
 
 #include <experimental/scope>
 
+#include <wayround_i2p/ccutils/errors/e.hpp>
 #include <wayround_i2p/ccutils/worker01/Worker01.hpp>
 
-void worker_thr(std::function<bool()> is_stop_flag)
+using error_ptr = wayround_i2p::ccutils::errors::error_ptr;
+
+void worker_thr(
+    std::function<bool()>              stop_flag_checker_function,
+    std::function<void()>              set_working_status,
+    std::function<void(error_ptr err)> start_failure_setter_function,
+    std::function<void(error_ptr err)> work_failure_setter_function
+)
 {
     auto x = std::experimental::scope_exit(
         []()
@@ -16,11 +24,13 @@ void worker_thr(std::function<bool()> is_stop_flag)
         }
     );
 
+    set_working_status();
+
     bool ticker    = false;
     int  countdown = 10;
     for (;;)
     {
-        if (is_stop_flag())
+        if (stop_flag_checker_function())
         {
             std::cout << "got stop signal" << std::endl;
             break;
@@ -53,14 +63,11 @@ void worker_thr(std::function<bool()> is_stop_flag)
 
 int main(int argc, char **args)
 {
-
-    auto stop_promise = std::shared_ptr<std::promise<void>>(new (std::promise<void>));
-
     wayround_i2p::ccutils::worker01::Worker01 w;
 
     w.setFunction(&worker_thr);
 
-    w.start(stop_promise);
+    w.start();
 
     for (;;)
     {
@@ -84,8 +91,6 @@ int main(int argc, char **args)
     w.stop();
 
     std::cout << "waiting" << std::endl;
-
-    stop_promise->get_future().wait();
 
     std::cout << "   done" << std::endl;
 
