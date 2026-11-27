@@ -179,6 +179,21 @@ void Worker01::change_status(WorkerStatus ns, bool force)
     if (force or ns > __status)
     {
         __status = ns;
+        switch (ns)
+        {
+            case WorkerStatus::starting:
+                signal_starting.emit();
+                break;
+            case WorkerStatus::working:
+                signal_working.emit();
+                break;
+            case WorkerStatus::stopping:
+                signal_stopping.emit();
+                break;
+            case WorkerStatus::stopped:
+                signal_stopped.emit();
+                break;
+        }
         signal_status_changed.emit(ns);
     }
 }
