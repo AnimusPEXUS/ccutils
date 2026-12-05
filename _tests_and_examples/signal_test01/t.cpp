@@ -10,29 +10,25 @@
 
 #include <wayround_i2p/ccutils/signal/signal.hpp>
 
-template <class RetT, class... Args>
-using Slot_shared = wayround_i2p::ccutils::signal::Slot_shared<RetT(Args...)>;
-
-template <class RetT, class... Args>
-using Signal_shared = wayround_i2p::ccutils::signal::Signal_shared<RetT(Args...)>;
-
 void signal_handling_func()
 {
     std::cout << "signal_handling_func() got signal" << std::endl;
 }
 
+/*
 void wait_func()
 {
     std::cout << "wait() got signal" << std::endl;
 }
+*/
 
 int main(int argc, char **args)
 {
-    auto signal1 = wayround_i2p::ccutils::signal::Signal<void()>::create();
+    auto signal1 = wayround_i2p::ccutils::signal::Signal<>::create();
 
-    auto slot1 = wayround_i2p::ccutils::signal::Slot<void()>::create(&signal_handling_func);
+    auto slot1 = wayround_i2p::ccutils::signal::Slot<>::create(&signal_handling_func);
 
-    auto slot2 = wayround_i2p::ccutils::signal::wait(signal1, &wait_func);
+    //  auto slot2 = wayround_i2p::ccutils::signal::wait(signal1, &wait_func);
 
     signal1->connect(slot1);
 
