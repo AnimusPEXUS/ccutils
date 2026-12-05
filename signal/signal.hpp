@@ -257,12 +257,17 @@ class Signal<RetT(Args...)>
         }
     */
 
+    // note: emit doesn't creates new thread nor it uses std::async().
+    //       emit simply calls clots' functions,
+    //       so use threading or async in your function, if needed.
     void emit(Args... args)
     {
         std::deque<slot_type_weak> new_connected_slots;
 
         std::deque<slot_type_shared> shared_connected_slots;
 
+        // locking slots to ensure they won't be destroyed during this
+        // function main code run + excluding already destroyed slots
         for (auto i : connected_slots)
         {
             auto x = i.lock();
@@ -292,11 +297,14 @@ class Signal<RetT(Args...)>
             }
         }
 
+	// unlocking slots
         for (auto i : shared_connected_slots)
         {
             new_connected_slots.push_back(i);
         }
 
+        // todo: maybe copying isn't best strategy and editing
+        //       connected_slots inplace is better
         connected_slots = new_connected_slots;
     }
 };
