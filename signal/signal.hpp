@@ -48,6 +48,18 @@ template <class RetT, class... Args>
 using Signal_weak = std::weak_ptr<Signal<RetT, Args...>>;
 
 template <class RetT, class... Args>
+Slot_shared<RetT(Args...)> wait(
+    Signal<RetT(Args...)> &signal_,
+    RetT (*cb_ok)(Args... args)
+);
+
+template <class RetT, class... Args>
+Slot_shared<RetT(Args...)> wait(
+    Signal<RetT(Args...)>       &signal_,
+    std::function<RetT(Args...)> cb_ok
+);
+
+template <class RetT, class... Args>
 class Slot<RetT(Args...)>
 {
   public:
@@ -96,7 +108,6 @@ class Slot<RetT(Args...)>
     slotted_function_type    fun;
 };
 
-// todo: I forgot what this is. - investigate and write some explanation.
 template <class RetT, class... Args>
 class SlotC<RetT(Args...)> : public Slot_shared<RetT(Args...)>
 {
@@ -132,14 +143,6 @@ class Signal<RetT(Args...)>
                 std::conditional<std::same_as<RetT, void>, int, RetT> result
             )>>::type;
 
-    static Signal_shared<RetT(Args...)> create(cb_on_result_function cb_on_result = nullptr)
-    {
-        auto ret     = Signal_shared<RetT(Args...)>(new Signal(cb_on_result));
-        ret->own_ptr = ret;
-        return ret;
-    }
-
-  protected:
     Signal(cb_on_result_function cb_on_result = nullptr)
         : cb_on_result(cb_on_result)
     {
@@ -151,14 +154,10 @@ class Signal<RetT(Args...)>
     }
 
   private:
-    Signal_weak<RetT(Args...)> own_ptr;
+    std::deque<slot_type_weak> connected_slots;
+    cb_on_result_function      cb_on_result;
 
   public:
-    Signal_shared<RetT(Args...)> getOwnPtr()
-    {
-        return own_ptr.lock();
-    }
-
     void set_cb_on_result(cb_on_result_function cb_on_result)
     {
         this->cb_on_result = cb_on_result;
@@ -189,6 +188,20 @@ class Signal<RetT(Args...)>
         }
 
         connected_slots = new_connected_slots;
+    }
+
+    Slot_shared<RetT(Args...)> wait(
+        RetT (*cb_ok)(Args... args)
+    )
+    {
+        return ::wayround_i2p::ccutils::signal::wait(*this, cb_ok);
+    }
+
+    Slot_shared<RetT(Args...)> wait(
+        std::function<RetT(Args...)> cb_ok
+    )
+    {
+        return ::wayround_i2p::ccutils::signal::wait(*this, cb_ok);
     }
 
     // todo: timed waits require mutex modifications:
@@ -286,26 +299,25 @@ class Signal<RetT(Args...)>
 
         connected_slots = new_connected_slots;
     }
-
-  private:
-    std::deque<slot_type_weak> connected_slots;
-    cb_on_result_function      cb_on_result;
 };
 
 template <class RetT, class... Args>
 Slot_shared<RetT(Args...)> wait(
-    Signal_shared<RetT(Args...)> signal,
+    Signal<RetT(Args...)> &signal_,
+    RetT (*cb_ok)(Args... args)
+)
+{
+    return wait(signal_, std::function<RetT(Args...)>(cb_ok));
+}
+
+template <class RetT, class... Args>
+Slot_shared<RetT(Args...)> wait(
+    Signal<RetT(Args...)>       &signal_,
     std::function<RetT(Args...)> cb_ok
 )
 {
-    auto s = Slot<RetT, Args...>::create(
-        [cb_ok](Args... args) -> RetT
-        {
-            return cb_ok(args...);
-        }
-    );
-
-    signal->connect(s);
+    auto s = Slot<RetT(Args...)>::create(cb_ok);
+    signal_.connect(s);
     return s;
 }
 
