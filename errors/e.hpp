@@ -29,7 +29,9 @@ class error : std::exception
     virtual UString Error() = 0;
 };
 
+// todo: everywhere rename shared pointers from '*_ptr' to '*_sh'
 using error_ptr = std::shared_ptr<error>;
+using error_sh  = std::shared_ptr<error>;
 
 class BasicStringError : public error
 {

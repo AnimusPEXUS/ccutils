@@ -309,6 +309,9 @@ ccucts_define_package(
   ITEMS
   signal
   ${ccutils_signal_ADD_ITEMS}
+
+  LIBS_PUB
+  ccutils_errors
 )
 
 ccucts_define_package(

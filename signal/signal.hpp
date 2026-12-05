@@ -1,12 +1,21 @@
 #ifndef WAYROUND_I2P_20260131_190131_5801780000
 #define WAYROUND_I2P_20260131_190131_5801780000
 
-#include <deque>
-#include <functional>
 #include <memory>
+
+#include <deque>
+#include <tuple>
+
+#include <functional>
+
+#include <mutex>
+
+#include <wayround_i2p/ccutils/errors/e.hpp>
 
 namespace wayround_i2p::ccutils::signal
 {
+
+using error_ptr = wayround_i2p::ccutils::errors::error_ptr;
 
 template <class>
 class Slot;
@@ -87,6 +96,7 @@ class Slot<RetT(Args...)>
     slotted_function_type    fun;
 };
 
+// todo: I forgot what this is. - investigate and write some explanation.
 template <class RetT, class... Args>
 class SlotC<RetT(Args...)> : public Slot_shared<RetT(Args...)>
 {
@@ -122,13 +132,31 @@ class Signal<RetT(Args...)>
                 std::conditional<std::same_as<RetT, void>, int, RetT> result
             )>>::type;
 
+    static Signal_shared<RetT(Args...)> create(cb_on_result_function cb_on_result = nullptr)
+    {
+        auto ret     = Signal_shared<RetT(Args...)>(new Signal(cb_on_result));
+        ret->own_ptr = ret;
+        return ret;
+    }
+
+  protected:
     Signal(cb_on_result_function cb_on_result = nullptr)
         : cb_on_result(cb_on_result)
     {
     }
 
+  public:
     ~Signal()
     {
+    }
+
+  private:
+    Signal_weak<RetT(Args...)> own_ptr;
+
+  public:
+    Signal_shared<RetT(Args...)> get_own_ptr()
+    {
+        return own_ptr.lock();
     }
 
     void set_cb_on_result(cb_on_result_function cb_on_result)
@@ -162,6 +190,59 @@ class Signal<RetT(Args...)>
 
         connected_slots = new_connected_slots;
     }
+
+    // todo: timed waits require mutex modifications:
+    //       mutexes must be chackable
+    //       and excessive unlocks should be no problem
+    /*
+        std::tuple<
+            bool,
+            error_ptr,
+            std::tuple<Args...>>
+            wait_for(
+                const std::chrono::duration<Rep, Period> &timeout_duration
+            )
+        {
+             std::tuple<Args...> ret;
+
+            std::timed_mutex mtx;
+            mtx.lock();
+
+            RetT waiter_func(Args... args)
+            {
+                ret = std::tuple<Args...>(args...);
+                mtx.unlock();
+                return {};
+            }
+
+            auto s = Slot<RetT, Args...>::create(&waiter_func);
+
+            connect(s);
+
+            mtx.lock();
+
+            return ret;
+        }
+
+        std::tuple<
+            bool,
+            error_ptr,
+            std::tuple<Args...>>
+            wait_until(
+                const std::chrono::time_point<Clock, Duration> &timeout_time
+            )
+        {
+            std::tuple<Args...> ret;
+
+            RetT waiter_waiter(Args... args)
+            {
+                ret = (RetT, args...);
+                return {};
+            }
+
+            Slot<RetT, Args...>::create(&waiter_waiter)
+        }
+    */
 
     void emit(Args... args)
     {
@@ -210,6 +291,24 @@ class Signal<RetT(Args...)>
     std::deque<slot_type_weak> connected_slots;
     cb_on_result_function      cb_on_result;
 };
+
+template <class RetT, class... Args>
+Slot_shared<RetT(Args...)> wait(
+    Signal_shared<RetT(Args...)> signal,
+    std::function<void(Args...)> cb_ok
+)
+{
+    auto s = Slot<RetT, Args...>::create(
+        [cb_ok](Args... args) -> RetT
+        {
+            cb_ok(args...);
+            // return {};
+        }
+    );
+
+    signal->connect(s);
+    return s;
+}
 
 } // namespace wayround_i2p::ccutils::signal
 

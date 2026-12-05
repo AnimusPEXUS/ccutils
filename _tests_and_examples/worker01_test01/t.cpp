@@ -6,6 +6,9 @@
 #include <experimental/scope>
 
 #include <wayround_i2p/ccutils/errors/e.hpp>
+
+#include <wayround_i2p/ccutils/signal/signal.hpp>
+
 #include <wayround_i2p/ccutils/worker01/Worker01.hpp>
 
 using error_ptr = wayround_i2p::ccutils::errors::error_ptr;
@@ -63,9 +66,9 @@ void worker_thr(
 
 int main(int argc, char **args)
 {
-    wayround_i2p::ccutils::worker01::Worker01 w;
+    auto w = wayround_i2p::ccutils::worker01::Worker01(&worker_thr);
 
-    w.setFunction(&worker_thr);
+    // w.setFunction();
 
     w.start();
 
