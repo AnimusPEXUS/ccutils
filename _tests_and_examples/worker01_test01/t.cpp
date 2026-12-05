@@ -74,7 +74,7 @@ int main(int argc, char **args)
 
     for (;;)
     {
-        std::cout << "enter \"END\" to exit" << std::endl;
+        std::cout << "input `END\' to exit" << std::endl;
         std::string x;
         if (std::cin.eof())
         {

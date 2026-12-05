@@ -130,17 +130,18 @@ class Signal<RetT(Args...)>
     using slot_type_shared = Slot_shared<RetT(Args...)>;
     using slot_type_weak   = Slot_weak<RetT(Args...)>;
 
-    // note: the point here is to remove second parameter from function if
-    //       it's type is void. I don't know how better to do it, so here
-    //       are some bdsm with std::conditionals.
-
+    /**
+     note: the point here is to remove second parameter from function if
+           it's result type is void. I don't know how better to do it, so here
+           are some bdsm with std::conditionals.
+    */
     using cb_on_result_function = std::conditional<
         std::same_as<RetT, void>,
         std::function<void(slot_type_shared slot)>,
         std::function<
             void(
                 slot_type_shared                                      slot,
-                std::conditional<std::same_as<RetT, void>, int, RetT> result
+                std::conditional<std::same_as<RetT, void>, int, RetT> result // yes, here conditional always result in RetT
             )>>::type;
 
     Signal(cb_on_result_function cb_on_result = nullptr)
@@ -257,8 +258,8 @@ class Signal<RetT(Args...)>
         }
     */
 
-    // note: emit doesn't creates new thread nor it uses std::async().
-    //       emit simply calls clots' functions,
+    // note: emit doesn't creates new threads nor it uses std::async().
+    //       emit simply calls slots' functions,
     //       so use threading or async in your function, if needed.
     void emit(Args... args)
     {
@@ -297,7 +298,7 @@ class Signal<RetT(Args...)>
             }
         }
 
-	// unlocking slots
+        // unlocking slots
         for (auto i : shared_connected_slots)
         {
             new_connected_slots.push_back(i);
