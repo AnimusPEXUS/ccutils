@@ -154,7 +154,7 @@ class Signal<RetT(Args...)>
     Signal_weak<RetT(Args...)> own_ptr;
 
   public:
-    Signal_shared<RetT(Args...)> get_own_ptr()
+    Signal_shared<RetT(Args...)> getOwnPtr()
     {
         return own_ptr.lock();
     }
@@ -295,14 +295,13 @@ class Signal<RetT(Args...)>
 template <class RetT, class... Args>
 Slot_shared<RetT(Args...)> wait(
     Signal_shared<RetT(Args...)> signal,
-    std::function<void(Args...)> cb_ok
+    std::function<RetT(Args...)> cb_ok
 )
 {
     auto s = Slot<RetT, Args...>::create(
         [cb_ok](Args... args) -> RetT
         {
-            cb_ok(args...);
-            // return {};
+            return cb_ok(args...);
         }
     );
 
